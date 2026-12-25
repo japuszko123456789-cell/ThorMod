@@ -1,0 +1,26 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "NSN",
+  "NBI",
+  " B "
+ ],
+ "key": {
+  "N": {
+   "item": "minecraft:netherite_ingot"
+  },
+  "S": {
+   "item": "minecraft:nether_star"
+  },
+  "I": {
+   "item": "minecraft:iron_block"
+  },
+  "B": {
+   "item": "minecraft:blaze_rod"
+  }
+ },
+ "result": {
+  "item": "thormod:stormbreaker"
+ }
+}
