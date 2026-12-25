@@ -13,6 +13,10 @@ public final class ClientState {
         public Phase phase = Phase.NONE;
         public WeaponType weapon = WeaponType.MJOLNIR;
         public long phaseStart, thrownAt = -100, caughtAt = -100;
+        /** Idle tracking for the inspect animation. inspectAt is -1 when not inspecting. */
+        public long idleSince, inspectAt = -1;
+        public double x, y, z;
+        public float yaw, pitch;
 
         public float age(float partial) {
             return ticks - phaseStart + partial;
@@ -21,6 +25,8 @@ public final class ClientState {
 
     public static long ticks;
     private static final Map<Integer, Anim> ANIMS = new HashMap<>();
+    /** ability -> {end tick, total ticks} */
+    private static final Map<String, long[]> COOLDOWNS = new HashMap<>();
     private static float shakeStrength;
     private static long shakeEnd;
     private static int shakeLength = 1;
@@ -46,6 +52,21 @@ public final class ClientState {
         a.phaseStart = ticks;
     }
 
+    static void cooldown(String ability, int length) {
+        COOLDOWNS.put(ability, new long[]{ticks + length, Math.max(1, length)});
+    }
+
+    public static float cooldownSeconds(String ability, float partial) {
+        long[] c = COOLDOWNS.get(ability);
+        return c == null ? 0 : Math.max(0, (c[0] - ticks - partial) / 20F);
+    }
+
+    /** 1 just after use, falling to 0 when ready. */
+    public static float cooldownFraction(String ability, float partial) {
+        long[] c = COOLDOWNS.get(ability);
+        return c == null ? 0 : Math.max(0, Math.min(1, (c[0] - ticks - partial) / c[1]));
+    }
+
     static void thrown(int id) {
         get(id).thrownAt = ticks;
     }
@@ -69,6 +90,7 @@ public final class ClientState {
 
     public static void clear() {
         ANIMS.clear();
+        COOLDOWNS.clear();
         shakeEnd = 0;
     }
 }

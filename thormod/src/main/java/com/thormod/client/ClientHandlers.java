@@ -24,22 +24,25 @@ public final class ClientHandlers {
         ClientState.set(msg.entityId(), msg.phase(), msg.weapon());
     }
 
+    public static void cooldown(Net.Cooldown msg) {
+        ClientState.cooldown(msg.ability(), msg.ticks());
+    }
+
     public static void effect(Net.Effect msg) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
         Vec3 pos = msg.pos();
         WeaponType w = msg.weapon();
         float p = w.power;
-        boolean axe = w == WeaponType.STORMBREAKER;
 
         switch (msg.type()) {
             case CHARGE_START -> {
-                sound(pos, ModRegistry.SWING.get(), 1.0F, axe ? 0.75F : 1.0F);
+                sound(pos, ModRegistry.SWING.get(), 1.0F, 1.0F);
                 sound(pos, ModRegistry.CRACKLE.get(), 0.8F, 1.0F);
             }
             case THROW -> {
                 ClientState.thrown(msg.sourceId());
-                sound(pos, ModRegistry.THROW.get(), 1.2F, axe ? 0.8F : 1.1F);
+                sound(pos, ModRegistry.THROW.get(), 1.2F, 1.1F);
             }
             case HIT -> {
                 sound(pos, ModRegistry.STRIKE.get(), 0.7F, 1.3F / p);
@@ -48,19 +51,19 @@ public final class ClientHandlers {
                 LightningEffects.wrap(msg.targets(), 14, w);
             }
             case THROW_IMPACT -> {
-                sound(pos, axe ? ModRegistry.AXE_IMPACT.get() : ModRegistry.HAMMER_IMPACT.get(), 1.4F, 1.1F);
+                sound(pos, ModRegistry.HAMMER_IMPACT.get(), 1.4F, 1.1F);
                 LightningEffects.impact(pos, msg.radius(), w, false);
                 burst(level, ModRegistry.SPARK.get(), pos, (int) (30 * p), 0.6);
                 shake(pos, 0.5F * p, 8);
             }
-            case RETURN -> sound(pos, ModRegistry.RETURNING.get(), 1.2F, axe ? 0.8F : 1.1F);
+            case RETURN -> sound(pos, ModRegistry.RETURNING.get(), 1.2F, 1.1F);
             case CATCH -> {
                 ClientState.caught(msg.sourceId());
-                sound(pos, ModRegistry.CATCH.get(), 0.9F, axe ? 0.8F : 1.0F);
+                sound(pos, ModRegistry.CATCH.get(), 0.9F, 1.0F);
                 burst(level, ModRegistry.SPARK.get(), pos, (int) (10 * p), 0.25);
             }
             case LAUNCH -> {
-                sound(pos, ModRegistry.LAUNCH.get(), 1.6F, axe ? 0.8F : 1.0F);
+                sound(pos, ModRegistry.LAUNCH.get(), 1.6F, 1.0F);
                 sound(pos, ModRegistry.STRIKE.get(), 1.0F, 1.0F / p);
                 LightningEffects.skyStrike(pos, 18 * p, w);
                 LightningEffects.shockwave(pos, 3.5F * p, 14, w);
@@ -74,9 +77,9 @@ public final class ClientHandlers {
             case CHARGE_IMPACT, SLAM -> {
                 boolean god = msg.type() == com.thormod.network.EffectType.SLAM;
                 float r = msg.radius();
-                sound(pos, axe ? ModRegistry.AXE_IMPACT.get() : ModRegistry.HAMMER_IMPACT.get(), 2.0F, 1.0F);
-                sound(pos, ModRegistry.THUNDER.get(), god ? 4.0F : 2.0F, axe ? 0.8F : 1.0F);
-                if (god) sound(pos, ModRegistry.SLAM.get(), 3.0F, axe ? 0.8F : 1.0F);
+                sound(pos, ModRegistry.HAMMER_IMPACT.get(), 2.0F, 1.0F);
+                sound(pos, ModRegistry.THUNDER.get(), god ? 4.0F : 2.0F, 1.0F);
+                if (god) sound(pos, ModRegistry.SLAM.get(), 3.0F, 1.0F);
                 LightningEffects.impact(pos, r, w, god);
                 LightningEffects.wrap(msg.targets(), 24, w);
                 debris(level, pos, r, (int) ((god ? 140 : 60) * p));

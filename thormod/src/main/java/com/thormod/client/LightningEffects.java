@@ -195,6 +195,8 @@ public final class LightningEffects {
         boolean raised = phase.airborne() || phase == Phase.CHARGE;
         Vec3 head = base.add(right.scale(0.42 * side)).add(front.scale(raised ? 0.1 : 0.4))
                 .add(0, raised ? 2.25 : 0.75, 0);
+        boolean cruising = phase == Phase.HOVER && anim.age(pt) > Phase.CRUISE_DELAY;
+        if (cruising) head = base.add(0, 0.9, 0).add(p.getViewVector(pt).scale(1.6));
         boolean own = p == mc.player && mc.options.getCameraType().isFirstPerson();
         boolean storm = mc.level.isThundering();
         Random r = new Random(flicker * 341 + p.getId());
@@ -207,7 +209,15 @@ public final class LightningEffects {
                         r.nextLong(), 0.008F * w.power, w.color, 0.85F, 3, false);
             }
         }
-        if (phase.airborne()) {
+        if (cruising) { // crackling wake behind the flyer
+            Vec3 back = p.getViewVector(pt).scale(-1);
+            for (int i = 0; i < 3; i++) {
+                Vec3 start = base.add(0, 0.9, 0).add(jitter(r, 0.7));
+                Lightning.bolt(out, m, eye, start, start.add(back.scale(2.5 + r.nextDouble() * 2)).add(jitter(r, 0.8)),
+                        r.nextLong(), 0.022F, w.color, 0.75F, 4, false);
+            }
+        }
+        if (phase.airborne() && !(own && cruising)) {
             float charge = phase == Phase.DIVE ? 1.6F : 0.6F + Math.min(1, anim.age(pt) / 80F);
             for (int i = 0; i < (int) (4 * charge * w.power); i++) {
                 Vec3 end = around(base, p, r);
@@ -265,7 +275,8 @@ public final class LightningEffects {
         boolean strong = mc.level.isThundering() || ClientState.localPhase() != Phase.NONE;
         if (!strong && r.nextFloat() > 0.5F) return;
         double side = mc.player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
-        Vec3 head = new Vec3(side * 0.5, -0.18 - event.getEquipProgress() * 0.6, -0.8);
+        Vec3 head = ClientState.localPhase().airborne() ? new Vec3(side * 0.12, -0.1, -1.0)
+                : new Vec3(side * 0.5, -0.18 - event.getEquipProgress() * 0.6, -0.8);
         VertexConsumer out = event.getMultiBufferSource().getBuffer(RenderType.lightning());
         Matrix4f m = event.getPoseStack().last().pose();
         for (int i = 0; i < (int) (w.power * (strong ? 4 : 2)); i++) {

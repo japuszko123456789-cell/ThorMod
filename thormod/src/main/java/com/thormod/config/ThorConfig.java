@@ -8,7 +8,6 @@ public final class ThorConfig {
     public static final ForgeConfigSpec CLIENT_SPEC;
 
     public static final Stats MJOLNIR;
-    public static final Stats STORMBREAKER;
     public static final ForgeConfigSpec.BooleanValue BLOCK_DAMAGE;
 
     public static final ForgeConfigSpec.DoubleValue LIGHTNING_INTENSITY;
@@ -21,10 +20,7 @@ public final class ThorConfig {
         ForgeConfigSpec.Builder s = new ForgeConfigSpec.Builder();
         MJOLNIR = new Stats(s, "mjolnir",
                 12, 24, 10, 5.0, 8.0, 1.2,
-                60, 30, 240, 100, 1.4, 40, 1.9, 2000);
-        STORMBREAKER = new Stats(s, "stormbreaker",
-                17, 34, 15, 7.0, 11.0, 1.8,
-                90, 50, 340, 110, 1.65, 48, 1.6, 3000);
+                60, 30, 240, 200, 1.4, 40, 1.9, 2000);
         BLOCK_DAMAGE = s.comment("Let impacts break weak blocks").define("blockDamage", false);
         SERVER_SPEC = s.build();
 
@@ -57,8 +53,8 @@ public final class ThorConfig {
             chargeCooldown = b.comment("Ticks").defineInRange("chargeCooldown", ccd, 0, 72000);
             throwCooldown = b.defineInRange("throwCooldown", tcd, 0, 72000);
             flightCooldown = b.defineInRange("flightCooldown", fcd, 0, 72000);
-            flightDuration = b.comment("Hover ticks before the automatic dive")
-                    .defineInRange("flightDuration", dur, 20, 600);
+            flightDuration = b.comment("Flight ticks before the automatic dive")
+                    .defineInRange("cruiseTicks", dur, 40, 1200);
             launchStrength = b.defineInRange("launchStrength", launch, 0.4, 3.0);
             throwDistance = b.defineInRange("throwDistance", dist, 8, 96);
             throwSpeed = b.defineInRange("throwSpeed", speed, 0.5, 4.0);

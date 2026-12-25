@@ -30,6 +30,7 @@ public final class AbilityManager {
     public enum Action { PRIMARY, THROW, FLIGHT, DIVE }
 
     private static final String GRACE_KEY = "thormod.grace";
+    private static final String FLIGHT_KEY = "thormod.flight";
 
     private static final class Session {
         Phase phase = Phase.NONE;
@@ -58,7 +59,7 @@ public final class AbilityManager {
         Session s = session(p);
 
         boolean diveRequest = action == Action.DIVE || action == Action.PRIMARY;
-        if (diveRequest && (s.phase == Phase.HOVER || (s.phase == Phase.LAUNCH && s.age > 8))) {
+        if (diveRequest && (s.phase == Phase.HOVER || (s.phase == Phase.LAUNCH && s.age > 16))) {
             setPhase(p, s, Phase.DIVE);
             Net.effect(p, EffectType.DIVE, w, p.position(), 0);
             return;
@@ -189,7 +190,29 @@ public final class AbilityManager {
     private static void setPhase(ServerPlayer p, Session s, Phase phase) {
         s.phase = phase;
         s.age = 0;
+        if (phase.airborne()) allowFlight(p);
+        else revokeFlight(p);
         Net.phase(p, phase, s.weapon);
+    }
+
+    /**
+     * Server-side permission only, so climbing does not trip the vanilla anti-flying kick.
+     * The client is never told, so it gains no creative flight.
+     */
+    private static void allowFlight(ServerPlayer p) {
+        if (!p.getAbilities().mayfly) {
+            p.getAbilities().mayfly = true;
+            p.getPersistentData().putBoolean(FLIGHT_KEY, true);
+        }
+    }
+
+    private static void revokeFlight(ServerPlayer p) {
+        if (!p.getPersistentData().getBoolean(FLIGHT_KEY)) return;
+        p.getPersistentData().remove(FLIGHT_KEY);
+        if (!p.isCreative() && !p.isSpectator()) {
+            p.getAbilities().mayfly = false;
+            p.getAbilities().flying = false;
+        }
     }
 
     private static void wear(ServerPlayer p, ItemStack stack, int amount) {
@@ -212,6 +235,20 @@ public final class AbilityManager {
     private static void startCooldown(ServerPlayer p, WeaponType w, String ability, int ticks) {
         p.getPersistentData().putLong("thormod.cd." + w.id + "." + ability,
                 p.server.overworld().getGameTime() + ticks);
+        Net.cooldown(p, ability, ticks);
+    }
+
+    private static void syncCooldowns(ServerPlayer p) {
+        for (String ability : new String[]{"charge", "throw", "flight"}) {
+            long left = p.getPersistentData().getLong("thormod.cd.mjolnir." + ability)
+                    - p.server.overworld().getGameTime();
+            Net.cooldown(p, ability, (int) Math.max(0, left));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer p) syncCooldowns(p);
     }
 
     // ---- projectile bookkeeping ----
@@ -238,6 +275,7 @@ public final class AbilityManager {
 
     private static void drop(ServerPlayer p) {
         Session s = SESSIONS.remove(p.getUUID());
+        revokeFlight(p);
         if (s == null) return;
         if (s.projectile != null) {
             Entity e = p.serverLevel().getEntity(s.projectile);
@@ -264,6 +302,8 @@ public final class AbilityManager {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer p)) return;
+        revokeFlight(p); // in case the server stopped mid-flight
+        syncCooldowns(p);
         CompoundTag data = p.getPersistentData();
         if (data.getBoolean(GRACE_KEY)) {
             session(p).fallGrace = 400;

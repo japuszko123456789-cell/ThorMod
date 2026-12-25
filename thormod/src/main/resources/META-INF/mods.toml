@@ -4,9 +4,9 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="thormod"
-version="1.0.0"
+version="1.1.0"
 displayName="Thor: God of Thunder"
-description="Mjolnir and Stormbreaker with custom lightning, throws and god slams."
+description="Mjolnir with custom lightning, throws and god slams."
 
 [[dependencies.thormod]]
 modId="forge"

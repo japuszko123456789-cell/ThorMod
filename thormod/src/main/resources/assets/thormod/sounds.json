@@ -41,12 +41,6 @@
    "thormod:hammer_impact"
   ]
  },
- "axe_impact": {
-  "subtitle": "subtitles.thormod.axe_impact",
-  "sounds": [
-   "thormod:axe_impact"
-  ]
- },
  "launch": {
   "subtitle": "subtitles.thormod.launch",
   "sounds": [

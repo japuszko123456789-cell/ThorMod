@@ -33,9 +33,6 @@ public final class ModRegistry {
 
     public static final RegistryObject<Item> MJOLNIR =
             ITEMS.register("mjolnir", () -> new ThorWeaponItem(WeaponType.MJOLNIR));
-    public static final RegistryObject<Item> STORMBREAKER =
-            ITEMS.register("stormbreaker", () -> new ThorWeaponItem(WeaponType.STORMBREAKER));
-
     public static final RegistryObject<EntityType<ThrownWeaponEntity>> THROWN_WEAPON =
             ENTITIES.register("thrown_weapon", () -> EntityType.Builder
                     .<ThrownWeaponEntity>of(ThrownWeaponEntity::new, MobCategory.MISC)
@@ -54,7 +51,6 @@ public final class ModRegistry {
     public static final RegistryObject<SoundEvent> RETURNING = sound("returning");
     public static final RegistryObject<SoundEvent> CATCH = sound("catch");
     public static final RegistryObject<SoundEvent> HAMMER_IMPACT = sound("hammer_impact");
-    public static final RegistryObject<SoundEvent> AXE_IMPACT = sound("axe_impact");
     public static final RegistryObject<SoundEvent> LAUNCH = sound("launch");
     public static final RegistryObject<SoundEvent> WIND = sound("wind");
     public static final RegistryObject<SoundEvent> STRIKE = sound("strike");
@@ -67,7 +63,6 @@ public final class ModRegistry {
                     .icon(() -> new ItemStack(MJOLNIR.get()))
                     .displayItems((params, out) -> {
                         out.accept(MJOLNIR.get());
-                        out.accept(STORMBREAKER.get());
                     }).build());
 
     private static RegistryObject<SoundEvent> sound(String name) {

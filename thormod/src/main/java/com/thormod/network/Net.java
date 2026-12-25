@@ -20,7 +20,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public final class Net {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ThorMod.id("main"), () -> VERSION, VERSION::equals, VERSION::equals);
 
@@ -60,6 +60,23 @@ public final class Net {
         }
     }
 
+    public record Cooldown(String ability, int ticks) {
+        void write(FriendlyByteBuf b) {
+            b.writeUtf(ability, 16);
+            b.writeVarInt(ticks);
+        }
+
+        static Cooldown read(FriendlyByteBuf b) {
+            return new Cooldown(b.readUtf(16), b.readVarInt());
+        }
+
+        void handle(Supplier<NetworkEvent.Context> ctx) {
+            ctx.get().enqueueWork(() ->
+                    DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientHandlers.cooldown(this)));
+            ctx.get().setPacketHandled(true);
+        }
+    }
+
     public record Effect(EffectType type, WeaponType weapon, int sourceId, Vec3 pos, float radius, int[] targets) {
         void write(FriendlyByteBuf b) {
             b.writeEnum(type);
@@ -91,6 +108,12 @@ public final class Net {
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(2, Effect.class, Effect::write, Effect::read, Effect::handle,
                 Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(3, Cooldown.class, Cooldown::write, Cooldown::read, Cooldown::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    public static void cooldown(ServerPlayer p, String ability, int ticks) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> p), new Cooldown(ability, ticks));
     }
 
     public static void send(AbilityManager.Action action) {

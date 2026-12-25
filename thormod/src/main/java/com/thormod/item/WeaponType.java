@@ -3,8 +3,7 @@ package com.thormod.item;
 import com.thormod.config.ThorConfig;
 
 public enum WeaponType {
-    MJOLNIR("mjolnir", 0x3C78FF, 1.0F),
-    STORMBREAKER("stormbreaker", 0x28C8FF, 1.45F);
+    MJOLNIR("mjolnir", 0x3C78FF, 1.0F);
 
     public final String id;
     /** Outer glow colour of this weapon's lightning. */
@@ -19,7 +18,7 @@ public enum WeaponType {
     }
 
     public ThorConfig.Stats stats() {
-        return this == MJOLNIR ? ThorConfig.MJOLNIR : ThorConfig.STORMBREAKER;
+        return ThorConfig.MJOLNIR;
     }
 
     public static WeaponType byOrdinal(int i) {

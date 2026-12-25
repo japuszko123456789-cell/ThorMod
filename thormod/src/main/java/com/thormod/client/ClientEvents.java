@@ -124,20 +124,28 @@ public final class ClientEvents {
         }
         switch (anim.phase) {
             case CHARGE -> {
-                double speed = w == WeaponType.MJOLNIR ? 1.0 : 0.85;
+                double speed = 1.0;
                 double y = age < 2 ? 0.55 : age < 8 ? v.y : -0.9;
                 p.setDeltaMovement(look.x * speed, y, look.z * speed);
             }
             case LAUNCH -> {
-                double y = w.stats().launchStrength.get() * Math.max(0.15, 1 - age / Phase.LAUNCH_TICKS);
-                p.setDeltaMovement(v.x * 0.6, y, v.z * 0.6);
+                if (age < Phase.WHIRL_TICKS) {
+                    p.setDeltaMovement(v.x * 0.5, v.y, v.z * 0.5); // planted while the hammer whirls
+                } else {
+                    double t = (age - Phase.WHIRL_TICKS) / (Phase.LAUNCH_TICKS - Phase.WHIRL_TICKS);
+                    p.setDeltaMovement(v.x * 0.6, w.stats().launchStrength.get() * Math.max(0.15, 1 - t), v.z * 0.6);
+                }
             }
             case HOVER -> {
-                Vec3 left = new Vec3(look.z, 0, -look.x);
-                Vec3 wish = look.scale(p.input.forwardImpulse).add(left.scale(p.input.leftImpulse));
-                Vec3 h = new Vec3(v.x, 0, v.z).scale(0.7).add(wish.scale(0.18));
-                // A slow sink keeps the vanilla server's anti-flying check satisfied.
-                p.setDeltaMovement(h.x, -0.045, h.z);
+                if (age < Phase.CRUISE_DELAY) {
+                    p.setDeltaMovement(v.x * 0.7, -0.045, v.z * 0.7);
+                } else {
+                    // The hammer pulls you where you look. Back brakes, left and right drift.
+                    double speed = p.input.forwardImpulse < 0 ? 0.2 : p.input.forwardImpulse > 0 ? 1.5 : 1.15;
+                    Vec3 left = new Vec3(look.z, 0, -look.x);
+                    Vec3 wish = p.getLookAngle().scale(speed).add(left.scale(p.input.leftImpulse * 0.35));
+                    p.setDeltaMovement(v.add(wish.subtract(v).scale(0.14)));
+                }
             }
             case DIVE -> {
                 Vec3 aim = p.getLookAngle();
@@ -152,6 +160,12 @@ public final class ClientEvents {
         boolean holding = p.getMainHandItem().getItem() instanceof ThorWeaponItem
                 && !ThorWeaponItem.isThrown(p.getMainHandItem()) && !p.isSpectator();
         ClientState.Anim anim = ClientState.get(p.getId());
+        trackIdle(mc, p, anim, holding);
+        if (anim.phase == Phase.LAUNCH && ClientState.ticks - anim.phaseStart == Phase.WHIRL_TICKS) {
+            ClientHandlers.sound(p.position(), ModRegistry.LAUNCH.get(), 1.4F, 1.15F);
+            LightningEffects.shockwave(p.position(), 4.5F, 14, anim.weapon);
+            LightningEffects.skyStrike(p.position(), 22, anim.weapon);
+        }
         if (holding && !HUMS.containsKey(p.getId())) {
             WeaponLoop hum = new WeaponLoop(p, false);
             HUMS.put(p.getId(), hum);
@@ -192,7 +206,41 @@ public final class ClientEvents {
         }
     }
 
+    /** Works for every visible player without extra packets. */
+    private static void trackIdle(Minecraft mc, Player p, ClientState.Anim a, boolean holding) {
+        boolean busy = !holding || a.phase != Phase.NONE || p.swinging || p.isUsingItem() || p.isShiftKeyDown()
+                || (p == mc.player && mc.screen != null)
+                || p.distanceToSqr(a.x, a.y, a.z) > 0.0004
+                || Math.abs(Mth.wrapDegrees(p.getYHeadRot() - a.yaw)) > 0.5F
+                || Math.abs(p.getXRot() - a.pitch) > 0.5F;
+        a.x = p.getX();
+        a.y = p.getY();
+        a.z = p.getZ();
+        a.yaw = p.getYHeadRot();
+        a.pitch = p.getXRot();
+        if (busy) {
+            a.idleSince = ClientState.ticks;
+            a.inspectAt = -1;
+        } else if (a.inspectAt < 0 && ClientState.ticks - a.idleSince >= 100) {
+            a.inspectAt = ClientState.ticks;
+        } else if (a.inspectAt >= 0 && ClientState.ticks - a.inspectAt >= Animator.INSPECT_TICKS) {
+            a.inspectAt = -1;
+            a.idleSince = ClientState.ticks;
+        }
+    }
+
     // ---- camera and body ----
+
+    private static float fovBoost;
+
+    @SubscribeEvent
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        if (!event.usedConfiguredFov()) return;
+        Phase phase = ClientState.localPhase();
+        float target = phase == Phase.DIVE ? 20 : phase == Phase.HOVER ? 12 : 0;
+        fovBoost += (target - fovBoost) * 0.06F;
+        event.setFOV(event.getFOV() + fovBoost);
+    }
 
     @SubscribeEvent
     public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
@@ -209,20 +257,12 @@ public final class ClientEvents {
     public static void leanStart(RenderPlayerEvent.Pre event) {
         event.getPoseStack().pushPose();
         Player p = event.getEntity();
-        ClientState.Anim anim = ClientState.get(p.getId());
-        float age = anim.age(event.getPartialTick());
-        float lean = switch (anim.phase) {
-            case CHARGE -> 25 * Math.min(1, age / 4);
-            case LAUNCH -> -8 * Math.min(1, age / 4);
-            case HOVER -> -8 + 14 * Math.min(1, age / 10);
-            case DIVE -> 6 + 34 * Math.min(1, age / 5);
-            case LANDING -> 35 * Math.max(0, 1 - age / Phase.LANDING_TICKS);
-            default -> 0;
-        };
-        if (lean == 0) return;
+        Animator.Body body = Animator.body(p, event.getPartialTick());
+        float lean = body.lean();
+        if (Math.abs(lean) < 0.1F && body.drop() < 0.005F) return;
         float yaw = Mth.rotLerp(event.getPartialTick(), p.yBodyRotO, p.yBodyRot);
         var pose = event.getPoseStack();
-        pose.translate(0, 0.9, 0);
+        pose.translate(0, 0.9 - body.drop(), 0);
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(-yaw));
         pose.mulPose(com.mojang.math.Axis.XP.rotationDegrees(lean));
         pose.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yaw));
@@ -238,6 +278,7 @@ public final class ClientEvents {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientState.clear();
         LightningEffects.clear();
+        Animator.clear();
         HUMS.clear();
         WINDS.clear();
     }

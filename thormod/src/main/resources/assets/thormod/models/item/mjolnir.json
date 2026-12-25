@@ -6,7 +6,6 @@
   "edge": "thormod:item/edge",
   "rune": "thormod:item/rune",
   "leather": "thormod:item/leather",
-  "wood": "thormod:item/wood",
   "particle": "thormod:item/metal"
  },
  "elements": [
@@ -1493,6 +1492,12 @@
   }
  },
  "overrides": [
+  {
+   "predicate": {
+    "thormod:flying": 1
+   },
+   "model": "thormod:item/mjolnir_flying"
+  },
   {
    "predicate": {
     "thormod:thrown": 1

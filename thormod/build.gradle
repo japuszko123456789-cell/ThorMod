@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'com.thormod'
-version = '1.0.0'
+version = '1.1.0'
 base { archivesName = 'thormod-1.20.1' }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
@@ -28,3 +28,8 @@ dependencies {
 
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 tasks.named('jar', Jar).configure { finalizedBy 'reobfJar' }
+
+// Old files that may still sit in the repository are left out of the jar.
+tasks.named('processResources', ProcessResources).configure {
+    exclude '**/stormbreaker*', '**/axe_impact.ogg', '**/wood.png'
+}

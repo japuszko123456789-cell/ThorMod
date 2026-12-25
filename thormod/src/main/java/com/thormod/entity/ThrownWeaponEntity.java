@@ -159,16 +159,15 @@ public class ThrownWeaponEntity extends Entity {
             Impacts.hit(owner, this, (LivingEntity) e, damage, from, weapon().stats().knockback.get());
             Vec3 at = e.position().add(0, e.getBbHeight() * 0.5, 0);
             Net.effect(owner, EffectType.HIT, weapon(), at, 1.5F, e.getId());
-            if (weapon() == WeaponType.STORMBREAKER) explode(owner, at);
         }
     }
 
-    /** Area blast: once per throw. Mjolnir's is small, Stormbreaker's is large. */
+    /** Small area blast when the throw strikes a block. Once per throw. */
     private void explode(ServerPlayer owner, Vec3 at) {
         if (exploded) return;
         exploded = true;
         WeaponType w = weapon();
-        double radius = w == WeaponType.STORMBREAKER ? 4.5 : 2.5;
+        double radius = 2.5;
         Impacts.area(owner, w, at, radius, w.stats().throwDamage.get() * 0.5,
                 w.stats().knockback.get(), EffectType.THROW_IMPACT);
     }

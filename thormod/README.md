@@ -18,22 +18,18 @@ If the build fails, send back the first `error:` lines.
 **MCreator:** this is a plain Forge project. MCreator regenerates its own source files, so build
 it this way rather than pasting it into an MCreator workspace.
 
-## Controls
-| Input | Mjolnir | Stormbreaker |
-|---|---|---|
-| Left click | Thunder Charge Slam | Charged Strike |
-| Right click | Throw (returns) | Throw (returns) |
-| Jump twice | Flight | Storm God Descent |
-| Sneak or left click in flight | Dive into God Slam | Dive |
+## Controls (1.1.0, Mjolnir only)
+| Input | Action |
+|---|---|
+| Left click | Thunder Charge Slam |
+| Right click | Throw, then it returns |
+| Jump twice | Flight. The hammer pulls you where you look |
+| W / S in flight | Faster / brake |
+| Sneak or left click in flight | God Slam |
+| Stand still 5 seconds | Inspect animation |
 
-Sneak + click on the ground does the normal Minecraft action. Chests, doors and levers still open
-with a plain right click. Both weapons are in the "God of Thunder" creative tab.
-
-## Recipes
-- Mjolnir: top `III`, middle `ISI`, bottom ` L ` (I iron block, S nether star, L lead).
-- Stormbreaker: `NSN`, `NBI`, ` B ` (N netherite ingot, S nether star, I iron block, B blaze rod).
-
-Change them with a datapack that overrides `data/thormod/recipes/`.
+## Recipe
+Top `III`, middle `ISI`, bottom ` L ` (I iron block, S nether star, L lead).
 
 ## Config
 - `<world>/serverconfig/thormod-server.toml`: damage, radius, knockback, cooldowns, flight time,
@@ -46,7 +42,7 @@ Change them with a datapack that overrides `data/thormod/recipes/`.
 |---|---|
 | `registry`, `item`, `config` | Registration, weapon item, settings |
 | `combat` | Ability state machine, damage and block rules |
-| `entity` | Thrown and returning weapon |
+| `entity` | Thrown and returning hammer |
 | `network` | Request, state and effect packets |
 | `client` | Input, poses, lightning, particles, sounds, rendering |
 
@@ -62,7 +58,7 @@ Change them with a datapack that overrides `data/thormod/recipes/`.
 - Dying resets ability cooldowns. Logging out does not.
 
 ## Test checklist
-- Each of the six abilities, in survival and creative, first and third person.
+- Each of the three abilities, in survival and creative, first and third person.
 - Throw, then drop the item, switch slots, die, log out, change dimension. One weapon should remain.
 - Fly into water, under a low ceiling, over the void, and log out mid-flight.
 - Dedicated server with two players and `allow-flight=false`: no flying kick, both see effects.
