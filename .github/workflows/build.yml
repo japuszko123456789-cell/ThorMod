@@ -12,9 +12,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.8'
-      - run: gradle build --stacktrace
-        working-directory: thormod
+      - run: |
+          cd "$(dirname "$(find . -name build.gradle | sort | tail -n1)")"
+          gradle build --stacktrace
+          mkdir -p "$GITHUB_WORKSPACE/out"
+          cp build/libs/*.jar "$GITHUB_WORKSPACE/out/"
       - uses: actions/upload-artifact@v4
         with:
-          name: thormod-jar
-          path: thormod/build/libs/*.jar
+          name: thormod-v120-jar
+          path: out/*.jar
